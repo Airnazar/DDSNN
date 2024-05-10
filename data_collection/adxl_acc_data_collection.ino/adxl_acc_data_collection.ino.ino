@@ -1,3 +1,8 @@
+// I tried thread function to control timer but couldn't find timer library that supports my MCU's timer. 
+// Now this code is working fine, I've collected 500 test samples with 0.05 second interval 
+and they are all with constant interval, so I think it will be fine. Please go to dataset_test.csv file to see test samples.
+
+  
 #include <WiFi.h>
 #include <Wire.h>
 #include <HTTPClient.h>
