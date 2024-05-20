@@ -178,3 +178,4 @@ void writeToRegister(int deviceAddress, byte address, byte val) {
   Wire.endTransmission();                // End communication
 }
 
+
