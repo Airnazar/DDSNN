@@ -1,14 +1,10 @@
-// I tried thread function to control timer but couldn't find timer library that supports my MCU's timer. 
-// Now this code is working fine, I've collected 500 test samples with 0.05 second interval 
-and they are all with constant interval, so I think it will be fine. Please go to dataset_test.csv file to see test samples.
-
-  
 #include <WiFi.h>
 #include <Wire.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <Adafruit_ADXL345_U.h>
 #include <Adafruit_Sensor.h>
+#include <deque>
 
 #define ADXL345_ADDRESS (0x53)
 
@@ -17,7 +13,7 @@ WiFiClient client;
 
 const char* ssid = "UI";
 const char* password = "99212311";
-const char* serverAddress = "http://192.168.1.7:1337/accelerometer/";
+const char* serverAddress = "http://192.168.1.6:1337/accelerometer/";
 
 // Variables for storing filtered accelerometer values
 float filteredX = 0.0;
@@ -27,52 +23,101 @@ float filteredZ = 0.0;
 // Smoothing factor for the EMA filter (0 < alpha < 1)
 float alpha = 0.2;
 
-// Interval between sending accelerometer data (milliseconds)
-const unsigned long sendInterval = 500; // Interval of 0.5 second
-
-// Variables to keep track of time
+// Timer setup
+hw_timer_t* timer = NULL;
+portMUX_TYPE timerMux = portMUX_INITIALIZER_UNLOCKED;
+volatile bool dataReady = false;
 unsigned long lastSendTime = 0;
+const unsigned long sendInterval = 500000; // 0.5 second in microseconds
+
+// Data buffer
+std::deque<String> dataBuffer;
+const int maxBufferSize = 20;
+
+void IRAM_ATTR onTimer() {
+  // Set flag to indicate data is ready to send
+  portENTER_CRITICAL_ISR(&timerMux);
+  dataReady = true;
+  portEXIT_CRITICAL_ISR(&timerMux);
+}
 
 void setup() {
-  // Initialize serial communication
+  Wire.begin();
   Serial.begin(115200);
-  
-  // Connect to Wi-Fi
-  Serial.println("Connecting to Wi-Fi...");
-  WiFi.begin(ssid, password);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(1000);
-    Serial.println("Connecting to Wi-Fi...");
+  delay(1000);
+  writeToRegister(ADXL345_ADDRESS, 0x2C, 0x09);  // sample rate 50 Hz
+  //writeToRegister(ADXL345_ADDRESS, 0x2C, 0x0B);  // sample rate 100 Hz
+  //writeToRegister(ADXL345_ADDRESS, 0x2C, 0x0C);  // sample rate 200 Hz
+  writeToRegister(ADXL345_ADDRESS, 0x31, 0x03);  // resolution 16g
+
+  // I2C scan to detect devices
+  Serial.println("Scanning for I2C devices...");
+  byte error, address;
+  int nDevices = 0;
+  for (address = 1; address < 127; address++) {
+    Wire.beginTransmission(address);
+    error = Wire.endTransmission();
+    if (error == 0) {
+      Serial.print("I2C device found at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.print(address, HEX);
+      Serial.println(" !");
+      nDevices++;
+    } else if (error == 4) {
+      Serial.print("Unknown error at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.println(address, HEX);
+    }
   }
+  if (nDevices == 0) {
+    Serial.println("No I2C devices found\n");
+  } else {
+    Serial.println("done\n");
+  }
+
+  // Initialize Wi-Fi
+  Serial.println("Connecting to Wi-Fi...");
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+
+  unsigned long startAttemptTime = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime < 10000) { // 10 seconds timeout
+    delay(100);
+    Serial.print(".");
+  }
+
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Failed to connect to Wi-Fi");
+    while (true) {
+      delay(1000); // Halt execution
+    }
+  }
+
   Serial.println("Connected to Wi-Fi");
 
   // Initialize accelerometer
-  Wire.begin();
-  delay(1000);
-  writeToRegister(ADXL345_ADDRESS, 0x2C, 0x0B);  // sample rate 100 Hz
-  writeToRegister(ADXL345_ADDRESS, 0x31, 0x03);  // resolution 16g
-
   if (!accelerometer.begin()) {
     Serial.println("Failed to initialize accelerometer!");
     while (1);
   }
   Serial.println("Accelerometer initialized");
+
+  // Initialize timer
+  timer = timerBegin(0, 80, true); // Timer 0, prescaler 80, count up
+  timerAttachInterrupt(timer, &onTimer, true);
+  timerAlarmWrite(timer, sendInterval, true); // 0.5 second interval
+  timerAlarmEnable(timer);
+
+  Serial.println("Timer initialized");
 }
 
 void loop() {
-  // Get current time
-  unsigned long currentTime = millis();
-
-  // Calculate time elapsed since last data send
-  unsigned long elapsedTime = currentTime - lastSendTime;
-
-  // Check if it's time to send accelerometer data
-  if (elapsedTime >= sendInterval) {
-    // Record the start time of the send operation
-    unsigned long sendStartTime = millis();
-
-    // Update last send time
-    lastSendTime = currentTime;
+  // Check if data is ready to send
+  if (dataReady) {
+    // Disable interrupts while accessing shared variables
+    portENTER_CRITICAL(&timerMux);
+    dataReady = false;
+    portEXIT_CRITICAL(&timerMux);
 
     // Read accelerometer data
     sensors_event_t event;
@@ -86,42 +131,44 @@ void loop() {
     filteredY = alpha * rawY + (1 - alpha) * filteredY;
     filteredZ = alpha * rawZ + (1 - alpha) * filteredZ;
 
-    // Send filtered accelerometer data to server
-    sendAccelerometerData(filteredX, filteredY, filteredZ);
+    // Get the current timestamp in seconds as a float
+    float timestamp = millis() / 1000.0;
 
-    // Calculate the time taken for the send operation
-    unsigned long sendTime = millis() - sendStartTime;
-
-    // Adjust timing to ensure a consistent interval
-    if (sendTime < sendInterval) {
-      delay(sendInterval - sendTime);
+    // Construct JSON payload and add to buffer
+    String jsonPayload = "{\"timestamp\": " + String(timestamp, 3) + ", \"x\": " + String(filteredX) + ", \"y\": " + String(filteredY) + ", \"z\": " + String(filteredZ) + "}";
+    dataBuffer.push_back(jsonPayload);
+    if (dataBuffer.size() > maxBufferSize) {
+      dataBuffer.pop_front();
     }
+  }
+
+  // Send data from buffer
+  if (WiFi.status() == WL_CONNECTED && !dataBuffer.empty()) {
+    sendBufferedData();
   }
 }
 
-void sendAccelerometerData(float x, float y, float z) {
+void sendBufferedData() {
   HTTPClient http;
+  while (!dataBuffer.empty()) {
+    String jsonPayload = dataBuffer.front();
+    dataBuffer.pop_front();
 
-  // Get time in seconds
-  float secondsFloat = millis() / 10000.0;
+    http.begin(serverAddress);
+    http.addHeader("Content-Type", "application/json");
+    int httpResponseCode = http.POST(jsonPayload);
 
-  // Construct JSON payload with accelerometer data and timestamp
-  String jsonPayload = "{\"timestamp\": " + String(secondsFloat) + ", \"x\": " + String(x) + ", \"y\": " + String(y) + ", \"z\": " + String(z) + "}";
-
-  // Send POST request to server
-  http.begin(client, serverAddress);
-  http.addHeader("Content-Type", "application/json");
-  int httpResponseCode = http.POST(jsonPayload);
-
-  // Check response
-  if (httpResponseCode == HTTP_CODE_OK) {
-    Serial.println("Accelerometer data sent successfully");
-  } else {
-    Serial.print("Error sending accelerometer data: ");
-    Serial.println(httpResponseCode);
+    if (httpResponseCode != HTTP_CODE_OK) {
+      Serial.print("Error sending accelerometer data: ");
+      Serial.println(httpResponseCode);
+      // If there was an error, push the data back into the buffer
+      dataBuffer.push_front(jsonPayload);
+      break;
+    } else {
+      Serial.println("Accelerometer data sent successfully");
+    }
+    http.end();
   }
-
-  http.end();
 }
 
 void writeToRegister(int deviceAddress, byte address, byte val) {
@@ -130,3 +177,4 @@ void writeToRegister(int deviceAddress, byte address, byte val) {
   Wire.write(val);                       // Send value to write to register
   Wire.endTransmission();                // End communication
 }
+
