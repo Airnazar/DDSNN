@@ -18,7 +18,8 @@ async def receive_accelerometer_data(data: AccelerometerData):
     z = data.z
 
     # Save accelerometer data with timestamp to a file
-    with open("testfinal.json", "a") as file:
+    with open("abnormal_data_high.json", "a") as file:
         file.write(f"{timestamp}, {x}, {y}, {z}\n")
 
     return {"message": "Accelerometer data received successfully"}
+
