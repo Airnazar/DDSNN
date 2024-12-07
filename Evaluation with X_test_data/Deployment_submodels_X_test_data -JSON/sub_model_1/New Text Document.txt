@@ -1,0 +1,153 @@
+#include <WiFi.h>
+#include <TensorFlowLite_ESP32.h>
+#include <ArduinoJson.h>
+#include "tensorflow/lite/micro/all_ops_resolver.h"
+#include "tensorflow/lite/micro/micro_error_reporter.h"
+#include "tensorflow/lite/micro/micro_interpreter.h"
+#include "tensorflow/lite/schema/schema_generated.h"
+#include "model.h"  // Include Sub_model 1 tflite model file
+#include "X_test_data.h"  // X_test_data header file
+
+// Wi-Fi credentials
+const char* ssid = "UI";
+const char* password = "99212311";
+WiFiClient client;
+const char* MCU2_IP = "192.168.1.4";
+const int MCU2_PORT = 12345;
+
+// JSON settings
+const size_t JSON_CAPACITY = JSON_OBJECT_SIZE(3) + JSON_ARRAY_SIZE(48 * 64);
+const size_t JSON_BUFFER_SIZE = 32768; // Increase buffer size to 32 KB
+
+// TensorFlow Lite variables
+namespace {
+  constexpr int tensor_arena_size = 60 * 1024;
+  uint8_t tensor_arena[tensor_arena_size];
+  tflite::MicroErrorReporter micro_error_reporter;
+  tflite::ErrorReporter* error_reporter = &micro_error_reporter;
+  tflite::MicroInterpreter* interpreter = nullptr;
+  TfLiteTensor* model_input = nullptr;
+  int chunk_index = 0; // Tracks the current chunk being processed
+  int sample_sequence = 0; // Tracks the sequence of the sample
+}
+
+void sendToMCU2(float* data, int dataSize, int chunkID, int sequence) {
+  StaticJsonDocument<JSON_CAPACITY> jsonDoc;
+  char* jsonBuffer = (char*)ps_malloc(JSON_BUFFER_SIZE); // Allocate buffer for JSON
+
+  if (!jsonBuffer) {
+    Serial.println("Failed to allocate memory for jsonBuffer");
+    return;
+  }
+
+  // Populate JSON
+  jsonDoc["chunk_id"] = chunkID; // Use chunk ID instead of timestep
+  jsonDoc["p"] = 0;             // Position index for sub_model_1
+  JsonArray jsonData = jsonDoc.createNestedArray("d"); // Data array
+  for (int i = 0; i < dataSize; i++) {
+    jsonData.add(data[i]);
+  }
+
+  // Debug: Print chunk ID, p, d, and chunk marker
+  Serial.print("Chunk Index: ");
+  Serial.println(chunkID); // Marking the chunk ID
+  Serial.print("Chunk ID: ");
+  Serial.println(chunkID);
+  Serial.print("Position (p): ");
+  Serial.println(0);
+  Serial.print("Data (d): [");
+  for (int i = 0; i < 10; i++) { // Print the first 10 values of the data array
+    Serial.print(data[i], 2);
+    Serial.print(", ");
+  }
+  Serial.println("]...");
+
+  // Serialize JSON to the buffer
+  size_t bytesWritten = serializeJson(jsonDoc, jsonBuffer, JSON_BUFFER_SIZE);
+
+  if (bytesWritten == 0) {
+    Serial.println("JSON serialization failed");
+    free(jsonBuffer);
+    return;
+  }
+  if (bytesWritten > JSON_BUFFER_SIZE) {
+    Serial.println("Serialized JSON size exceeds buffer capacity!");
+    free(jsonBuffer);
+    return;
+  }
+
+  // Send JSON data to MCU2
+  if (client.connect(MCU2_IP, MCU2_PORT)) {
+    client.write(jsonBuffer, bytesWritten); // Send serialized JSON
+    client.stop();
+    Serial.println("Data sent to MCU2");
+  } else {
+    Serial.println("Failed to connect to MCU2");
+  }
+
+  free(jsonBuffer); // Free memory
+}
+
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(1000);
+    Serial.println("Connecting to WiFi...");
+  }
+  Serial.println("Connected to WiFi");
+
+  // Initialize TensorFlow Lite
+  const tflite::Model* model = tflite::GetModel(model_tflite);
+  if (model->version() != TFLITE_SCHEMA_VERSION) {
+    error_reporter->Report("Model schema version mismatch");
+    return;
+  }
+
+  static tflite::AllOpsResolver resolver;
+  static tflite::MicroInterpreter static_interpreter(model, resolver, tensor_arena, tensor_arena_size, error_reporter);
+  interpreter = &static_interpreter;
+
+  if (interpreter->AllocateTensors() != kTfLiteOk) {
+    error_reporter->Report("AllocateTensors() failed");
+    return;
+  }
+  model_input = interpreter->input(0);
+}
+
+void loop() {
+  if (chunk_index >= 606) { // Process only 606 chunks
+    Serial.println("All chunks processed");
+    while (true); // Stop the loop after processing all chunks
+  }
+
+  // Prepare the input data (300 values = 100 samples of x, y, z)
+  float input_data[300];
+  int start_index = chunk_index * 300; // Get the starting index for the current chunk
+  for (int i = 0; i < 300; i++) {
+    input_data[i] = X_test_data[start_index + i];
+  }
+
+  // Copy input data to the model's input tensor
+  float* input = interpreter->input(0)->data.f;
+  for (int i = 0; i < 300; i++) {
+    input[i] = input_data[i];
+  }
+
+  // Perform inference
+  if (interpreter->Invoke() != kTfLiteOk) {
+    Serial.println("Error during inference");
+    return;
+  }
+
+  // Get the model's output
+  float* model_output = interpreter->output(0)->data.f;
+
+  // Send processed output as JSON
+  sendToMCU2(model_output, 48 * 64, chunk_index, ++sample_sequence);
+
+  // Increment chunk index and delay for synchronization
+  chunk_index++;
+  delay(1500); // Ensure proper synchronization between iterations
+}
