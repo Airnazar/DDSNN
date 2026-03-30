@@ -15,8 +15,8 @@
 #define NUM_SAMPLES (int)(COLLECTION_PERIOD * SAMPLE_RATE)  // 100 samples
 
 // Wi-Fi credentials
-const char* ssid = "UI";
-const char* password = "99212311";
+const char* ssid = "Univision_F347";
+const char* password = "32e6d68824f4";
 WiFiClient client;
 const char* MCU2_IP = "192.168.1.7"; // Replace with MCU2 IP
 const int MCU2_PORT = 12345;         // Replace with your port
