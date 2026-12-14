@@ -24,7 +24,8 @@ This repository currently contains **multiple historical experiments**, not a si
 | Early global CNN Arduino deployment | `Deployment_CNN_global/` | Present |
 | Stored int8 X_test Arduino evaluation | `Global_CNN_X_Test_quantized_int8/` | Present |
 | Historical three-submodel Arduino code | `Deployment_submodels/` | Removed from current branch; in older Git history |
-| Historical global/distributed X_test code | `Evaluation with X_test_data/` | Removed from current branch; in older Git history |
+| Revised binary global/distributed X_test implementation | `evaluation/x_test_binary/` | Restored from uploaded binary ZIP on review branch; not yet compiled on hardware |
+| Historical JSON X_test code | `Evaluation with X_test_data/` | Removed from `main`; in older Git history |
 | Final TCP/fixed-delay/multi-source deployment | Not identified in current tree | Missing / must be recovered |
 | Public pump vibration data | [Companion dataset](https://github.com/Airnazar/PredictiveMaintenance_Vibration_WaterPump_2025-v1.0-) | Separate public repository |
 
