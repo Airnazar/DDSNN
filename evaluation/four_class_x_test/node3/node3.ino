@@ -63,15 +63,15 @@ void loop() {
   // The existing 8-byte acknowledgement carries the predicted class as float.
   if (!sendPrediction(upstream, chunk, float(predicted))) fatal("Node3 reply failed");
   upstream.stop();
-  Serial.printf("chunk=%lu predicted=%lu truth=%d\\n", (unsigned long)chunk, (unsigned long)predicted, truth);
+  Serial.printf("chunk=%lu predicted=%lu truth=%d\n", (unsigned long)chunk, (unsigned long)predicted, truth);
   ++expectedChunk;
   if (expectedChunk > kTestWindows) {
     uint32_t correct = 0;
     for (int i = 0; i < 4; ++i) correct += confusion[i][i];
-    Serial.printf("RESULT windows=%lu correct=%lu accuracy=%.6f mean_node3_invoke_us=%.2f\\n",
+    Serial.printf("RESULT windows=%lu correct=%lu accuracy=%.6f mean_node3_invoke_us=%.2f\n",
       (unsigned long)kTestWindows, (unsigned long)correct, double(correct)/kTestWindows,
       double(totalInferenceUs)/kTestWindows);
     Serial.println("Confusion matrix (rows=true, columns=predicted):");
-    for (int i=0;i<4;i++) Serial.printf("%lu,%lu,%lu,%lu\\n", (unsigned long)confusion[i][0],(unsigned long)confusion[i][1],(unsigned long)confusion[i][2],(unsigned long)confusion[i][3]);
+    for (int i=0;i<4;i++) Serial.printf("%lu,%lu,%lu,%lu\n", (unsigned long)confusion[i][0],(unsigned long)confusion[i][1],(unsigned long)confusion[i][2],(unsigned long)confusion[i][3]);
   }
 }
