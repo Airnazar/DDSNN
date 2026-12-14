@@ -6,7 +6,7 @@ This repository documents research on **decentralized, sequential, layer-partiti
 
 **Application:** vibration-based anomaly detection and predictive maintenance of an industrial water pump.
 
-> **Repository status (December 2026):** This is a research archive under documentation and reproducibility review. The current `main` history includes early experiments and generated artifacts. Several three-node deployment and `X_test` evaluation files exist in Git history but are not present on the current branch. See [Development stages](docs/development-stages.md), [Reproducibility](docs/reproducibility.md) and [Publication/readiness notes](docs/release-and-security.md) before attempting to reproduce results.
+> **Repository status (December 2026):** This is a research archive under documentation and reproducibility review. A **cleaned binary `X_test` implementation with actual Arduino sources and the original model/test headers** is now available on the documentation review branch at [`evaluation/x_test_binary/`](evaluation/x_test_binary/). The previous three-node/JSON prototypes also remain available in Git history. This code has not been compiled or independently run on hardware in this review. See [Development stages](docs/development-stages.md), [Reproducibility](docs/reproducibility.md) and [Publication/readiness notes](docs/release-and-security.md) before attempting to reproduce results.
 
 ## Research workflow
 
@@ -59,6 +59,12 @@ Nodes execute **sequentially** according to a predetermined route; this is not p
 
 **Measurement caution:** The ~102.45 ms figure reflects pipeline completion spacing/throughput and **must not be described as the end-to-end latency of one sample**. Separate end-to-end latency trials reported higher values (see [results-and-methods.md](docs/results-and-methods.md)). These figures are taken from the associated research work and are not all independently reproducible from the files currently on `main`.
 
+## Start here: actual X_test accuracy and latency firmware
+
+**[Binary DDSNN X_test experiment — complete Arduino sketches, compiled model headers, fixed held-out inputs, and instructions](evaluation/x_test_binary/README.md)**
+
+This small evaluation implements the global float32 CNN and three-node f1/f2/f3 inference over binary TCP, using identical 606-window `X_test` inputs and reference labels. It preserves the uploaded binary payload format and adds reliable reads, sanitized local settings and a stop-and-wait result reply to measure single-sample round-trip timing. It is not the optimized pipeline/throughput implementation. **No real-hardware validation has yet been performed on this revised code.**
+
 ## Code and data
 
 ### Code currently present on `main`
@@ -73,7 +79,7 @@ Nodes execute **sequentially** according to a predetermined route; this is not p
 
 ### Historical code not present on current `main`
 
-Earlier Git revisions include `Deployment_submodels/` (Node 1/2/3) and `Evaluation with X_test_data/` (global and distributed `X_test` evaluation sketches). These are **not yet restored** to a sanitized release directory because the historical sketches contain network credentials. See [release-and-security.md](docs/release-and-security.md).
+Earlier Git revisions include `Deployment_submodels/` (Node 1/2/3) and `Evaluation with X_test_data/` (global and distributed `X_test` evaluation sketches). The supplied **binary** `X_test` version has now been recreated as a separate, credential-free revised experiment in [`evaluation/x_test_binary/`](evaluation/x_test_binary/). Historical originals are retained in Git history but are not safe to publish without full history cleaning. See [release-and-security.md](docs/release-and-security.md).
 
 ## Related dataset repository
 
