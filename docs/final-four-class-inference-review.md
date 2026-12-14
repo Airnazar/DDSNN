@@ -1,5 +1,7 @@
 # Final four-class inference archive: review notes
 
+**Published hardware research verified:** [Bolat et al., Sensors 2025, 25(15), 4595](https://doi.org/10.3390/s25154595). The paper establishes that the four-class on-device evaluation was completed and validated. The compatibility findings below concern archived code variants, not whether the published experiment happened.
+
 **Source examined:** user-provided `Inference measurement(1).zip` (December 2026). This is a **separate, later four-class experiment** and must **not** be conflated with the earlier **binary-classification** code in `evaluation/x_test_binary/`.
 
 ## Confirmed experiment components
