@@ -89,21 +89,22 @@ For full experimental details, refer to the [published article](https://doi.org/
 
 ## Repository Structure
 
-| Directory | Contents |
-| --- | --- |
-| [`data_collection/`](data_collection/) | ESP32-S3 / ADXL345 vibration acquisition and data collection tools |
-| [`Model_training/`](Model_training/) | CNN training, quantization, and model partitioning notebooks |
-| [`Deployment_CNN_global/`](Deployment_CNN_global/) | Single-device float32 CNN deployment and `X_test` evaluation |
-| [`Global_CNN_X_Test_quantized_int8/`](Global_CNN_X_Test_quantized_int8/) | Quantized CNN inference and four-class evaluation |
-| [`Deployment_submodels/`](Deployment_submodels/) | Three-node DDSNN Arduino implementation and binary TCP communication |
+We organize the repository according to the four stages of our experimental methodology:
+
+| Stage | Directory | Description |
+| --- | --- | --- |
+| 1. Data collection | [`01_Data_Collection/`](01_Data_Collection/) | ADXL345 accelerometer acquisition, data collection scripts and recorded dataset |
+| 2. LeNet training and partitioning | [`02_LeNet_Training_and_Partitioning/`](02_LeNet_Training_and_Partitioning/) | CNN training, feature analysis, quantization and partitioning notebooks |
+| 3. Global deployment | [`03_Global_Deployment/`](03_Global_Deployment/) | [Global float32 CNN](03_Global_Deployment/Global_CNN_float32/README.md) and [int8 quantized CNN](03_Global_Deployment/Quantized_CNN_int8/) inference baselines |
+| 4. Submodels deployment | [`04_Submodels_Deployment/`](04_Submodels_Deployment/) | Three-node DDSNN inference (f1 → f2 → f3), binary TCP communication, and test-set evaluation |
 
 ## Running the Arduino Inference Experiments
 
-We use **Arduino IDE**, the ESP32-S3 board package, and a compatible **TensorFlow Lite Micro** library to deploy the network.
+We use **Arduino IDE**, the ESP32-S3 board package and a compatible **TensorFlow Lite Micro** library to deploy our networks.
 
-For single-device evaluation, see [`Deployment_CNN_global/`](Deployment_CNN_global/README.md). For distributed inference, use the Node 1, Node 2, and Node 3 sketches under `Deployment_submodels/`.
+For single-device evaluation, use the [global float32 CNN sketch](03_Global_Deployment/Global_CNN_float32/deployment_CNN/) or the [quantized CNN comparison](03_Global_Deployment/Quantized_CNN_int8/). The four-class float32 sketch requires its matching four-output model header.
 
-The single-device four-class evaluation requires the trained **four-output float32 global CNN** exported as `model.h`; the model header must match the four-class test labels. The distributed implementation similarly requires its corresponding exported submodel headers. The example networking configuration files should be copied locally and completed with the appropriate Wi-Fi credentials and device addresses.
+For distributed inference, use the three Arduino sketches in [`04_Submodels_Deployment/`](04_Submodels_Deployment/) under their corresponding `sub_model_1`, `sub_model_2` and `sub_model_3` directories. Set the Wi-Fi SSID, password, MCU IP addresses and ports **directly in the sketches** before uploading them to the boards.
 
 ## Citation
 
