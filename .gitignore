@@ -1,0 +1,6 @@
+**/config.h
+**/secrets.h
+.env
+*.pem
+*.key
+.ipynb_checkpoints/
