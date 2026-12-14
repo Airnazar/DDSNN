@@ -1,5 +1,27 @@
 # Final four-class inference archive: review notes
 
+## Latest replacement ZIP check — `Deployment_submodels_X_test_data -binary_4class(1).zip`
+
+The author supplied another archive. **Its model tensors are internally compatible, but its active Arduino sketches are not wire-compatible end-to-end.** This supersedes the *preceding archive's* statement that all three active scripts used `chunkID + partition + payload`.
+
+**Decoded from the three TFLite FlatBuffers:**
+
+| File | Input | Output |
+|---|---|---|
+| `sub_model_1/sub_model_1/model.h` | `[1,100,3]` | `[1,48,32]` = 1,536 floats |
+| `sub_model_2/sub_model_2/sub_model_2.h` | `[1,48,32]` | `[1,736]` |
+| `sub_model_3/sub_model_3/sub_model_3.h` | `[1,736]` | `[1,4]` |
+
+**Actual active .ino framing:**
+- **Node1→Node2:** Node1 writes a 4-byte `payloadLen=6144`, then 1,536 float32 values; Node2 reads the same. These two match.
+- **Node2→Node3:** Node2 writes a 4-byte `outBytes=2944` then 736 float32 values. Node3, however, reads 4-byte `chunkID`, 4-byte `pVal` then 736 float32 values. These do **not** match (2948 vs 2952 total bytes). The first 4 bytes of Node2's packet would be misinterpreted as a chunk ID.
+- The alternative `delay_adjust_method_no_lz4_no_int8.txt` files for Node1 and Node2 use a **16-byte header** (`chunkID, partition, timestamp, length`); Node3 also does not implement this header.
+- Data integrity: `X_test_data.h` has **181,800 values** (=606×300); `true_labels.h` has **606 labels**, from classes 0–3.
+- The extracted Node1 output `48×32` remains different from the **48×64 (3,072 floats)** representative boundary described in Figure 6 / Section 4.5 of the published *Sensors* article. This cannot be resolved merely by adjusting the payload count; it represents a different exported model configuration.
+
+**Research status:** The published hardware experiment is completed and validated. This audit identifies an incompatible *combination of archived source files*, not a problem with the published experimental findings. A correct GitHub release must either recover the exact mutually compatible published sketches or explicitly mark fixes as a later reconstruction. Never present the active three `.ino` files from this ZIP as a directly working pairwise pipeline unchanged.
+
+
 ## Author-supplied replacement archive checked: December 2026
 
 **New source:** `Deployment_submodels_X_test_data -binary_4class.zip` (uploaded after `Inference measurement(1).zip`). This archive resolves the disputed Node 1 activation length: I decoded the actual **TensorFlow Lite FlatBuffer tensor shapes** embedded in all three C model headers.
