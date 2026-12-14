@@ -64,7 +64,7 @@ This stage includes:
 - Stored evaluation data: **606 windows = 181,800 scalar values**, each window containing 100 × 3 readings.
 - Accuracy comparisons require the same test data, label mapping, model revision and preprocessing.
 
-**Preservation note:** these directories are accessible in Git history but were deleted from the current branch on March 30, 2026. The README documents the locations without implying they were restored.
+**Preservation and recovery:** The original historical directories were deleted from current `main` on March 30, 2026. A user-supplied **binary** variant was reviewed and revised into [`evaluation/x_test_binary/`](../evaluation/x_test_binary/), with actual Arduino sketches, test/model headers and documented timing. The JSON variant and the earlier experimental originals remain in Git history; the revised binary variant is not hardware-validated.
 
 ## Stage 8 — Transport and throughput refinement
 
