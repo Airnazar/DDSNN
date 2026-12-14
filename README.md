@@ -8,6 +8,8 @@ This repository documents research on **decentralized, sequential, layer-partiti
 
 > **Repository status (December 2026):** This is a research archive under documentation and reproducibility review. A **cleaned binary `X_test` implementation with actual Arduino sources and the original model/test headers** is now available on the documentation review branch at [`evaluation/x_test_binary/`](evaluation/x_test_binary/). The previous three-node/JSON prototypes also remain available in Git history. This code has not been compiled or independently run on hardware in this review. See [Development stages](docs/development-stages.md), [Reproducibility](docs/reproducibility.md) and [Publication/readiness notes](docs/release-and-security.md) before attempting to reproduce results.
 
+> **Important experiment distinction (December 2026):** The reviewed [final four-class inference ZIP](docs/final-four-class-inference-review.md) contains an additional, more recent **4-class** dataset/model family, a 4×4 confusion matrix and an int8 baseline. The currently staged [binary X_test evaluation](evaluation/x_test_binary/README.md) uses an **earlier two-class model**, and **must not** be used to reproduce four-class accuracy. The final uploaded Node 1/2/3 sketches also have a packet-format mismatch; see the audit before assembling a runnable release.
+
 ## Research workflow
 
 1. **Acquire vibration data:** ADXL345 accelerometer interfaced with an ESP32-S3; 100 Hz sampling, 100 readings per 1-second window, three acceleration axes.
