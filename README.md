@@ -69,11 +69,14 @@ Nodes execute **sequentially** according to a predetermined route; this is not p
 
 **Measurement caution:** The ~102.45 ms figure reflects pipeline completion spacing/throughput and **must not be described as the end-to-end latency of one sample**. Separate end-to-end latency trials reported higher values (see [results-and-methods.md](docs/results-and-methods.md)). These figures are taken from the associated research work and are not all independently reproducible from the files currently on `main`.
 
-## Start here: actual X_test accuracy and latency firmware
+## Primary research evidence and source layout
 
-**[Binary DDSNN X_test experiment — complete Arduino sketches, compiled model headers, fixed held-out inputs, and instructions](evaluation/x_test_binary/README.md)**
+- **[Published four-class experiment and exact paper citation](docs/published-study.md)** — verified peer-reviewed physical-hardware results, test methodology, accuracy, and pipeline metrics.
+- **[Final four-class code source audit](docs/final-four-class-inference-review.md)** — provenance of the author's supplied `Inference measurement(1).zip` and the incompatible archived wire-header variants that must not be mixed.
+- **[Historical binary two-class evaluation](evaluation/x_test_binary/README.md)** — earlier developmental demonstration only; **not** the published four-class result.
+- **[Companion physical pump dataset](https://github.com/Airnazar/PredictiveMaintenance_Vibration_WaterPump_2025-v1.0-)** — recorded pump vibration data used to develop the application.
 
-This small evaluation implements the global float32 CNN and three-node f1/f2/f3 inference over binary TCP, using identical 606-window `X_test` inputs and reference labels. It preserves the uploaded binary payload format and adds reliable reads, sanitized local settings and a stop-and-wait result reply to measure single-sample round-trip timing. It is not the optimized pipeline/throughput implementation. **No real-hardware validation has yet been performed on this revised code.**
+The exact four-class source archive has been recovered separately from the author and is being integrated for public release. Published results are established; new repository refactors or packet compatibility fixes need separate validation and must not be claimed to have produced the paper's numbers.
 
 ## Code and data
 
