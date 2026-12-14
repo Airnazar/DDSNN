@@ -12,7 +12,7 @@ We organize our source according to the actual research workflow, using the orig
 
 1. **[data_collection/](data_collection/)** — sensor acquisition and Python receiver.
 2. **[Model_training/](Model_training/)** — feature analysis, global CNN training, quantization and model partitioning.
-3. **[Deployment_CNN_global/](Deployment_CNN_global/)** — single-device float32 CNN deployment.
+3. **[Deployment_CNN_global/](Deployment_CNN_global/)** — single-device float32 CNN with saved X_test windows ([binary baseline source details](Deployment_CNN_global/README.md)).
 4. **[Global_CNN_X_Test_quantized_int8/](Global_CNN_X_Test_quantized_int8/)** — on-device quantized CNN comparison.
 5. **[Deployment_submodels/](Deployment_submodels/)** — ESP32-S3 Arduino implementation for our three sequential submodels, plus frozen evaluation inputs and labels.
 

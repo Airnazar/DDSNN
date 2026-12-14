@@ -1,6 +1,3 @@
-#include <Wire.h>
-#include <Adafruit_Sensor.h>
-#include <Adafruit_ADXL345_U.h>
 #include <TensorFlowLite_ESP32.h>
 #include "tensorflow/lite/micro/all_ops_resolver.h"
 #include "tensorflow/lite/micro/micro_error_reporter.h"
@@ -8,12 +5,13 @@
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "model.h"  // Include the header file containing the model data
 
-#define ADXL345_ADDRESS (0x53)
-#define SAMPLE_RATE 100  // 100 Hz
-#define COLLECTION_PERIOD 1  // 1 second
-#define NUM_SAMPLES (int)(COLLECTION_PERIOD * SAMPLE_RATE)  // 100 samples
+// Replace with your pre-collected X_test data
+#include "X_test_data.h"  // This should contain the flattened test data
+#include "true_labels.h"   // This should contain the true labels for the data
 
-Adafruit_ADXL345_Unified accel = Adafruit_ADXL345_Unified(12345);
+#define NUM_SAMPLES 100  // Number of samples (100) with 3 axes (X, Y, Z)
+#define NUM_FEATURES 3   // X, Y, Z features
+#define TOTAL_TEST_VALUES 181800  // Total number of values in X_test_data (60600 samples * 3 features)
 
 // TensorFlow Lite model setup
 namespace {
@@ -23,44 +21,30 @@ namespace {
   tflite::MicroInterpreter* interpreter = nullptr;
   TfLiteTensor* model_input = nullptr;
 
-  constexpr int tensor_arena_size = 30 * 1024; // Increased tensor arena size to 50KB
-  uint8_t tensor_arena[tensor_arena_size];
+  constexpr int tensor_arena_size = 60 * 1024; // Increased tensor arena size to 60KB
+  uint8_t* tensor_arena;  // Declare the tensor_arena as a pointer
   int input_length;
 
-  float input_data[NUM_SAMPLES * 3];  // For X, Y, Z data (using float, not quantized)
-  int data_index = 0;
+  // Current index to track batches of 100 samples
+  int current_sample_index = 0;
 
-  // Variables for storing filtered accelerometer values
-  float filteredX = 0.0;
-  float filteredY = 0.0;
-  float filteredZ = 0.0;
-
-  // Smoothing factor for the EMA filter
-  float alpha = 0.05;
-}
-
-void writeToRegister(int deviceAddress, byte address, byte val) {
-  Wire.beginTransmission(deviceAddress); // Start communication with the device
-  Wire.write(address);                   // Send register address
-  Wire.write(val);                       // Send value to write to register
-  Wire.endTransmission();                // End communication
+  // Metrics for performance
+  int tp = 0;  // True Positives
+  int fp = 0;  // False Positives
+  int tn = 0;  // True Negatives
+  int fn = 0;  // False Negatives
 }
 
 void setup() {
   // Initialize serial communication
   Serial.begin(115200);
 
-  // Initialize the accelerometer
-  if (!accel.begin()) {
-    Serial.println("No ADXL345 detected ... Check your wiring!");
-    while (1);
+  // Allocate tensor arena in PSRAM
+  tensor_arena = (uint8_t*)ps_malloc(tensor_arena_size);
+  if (tensor_arena == nullptr) {
+    Serial.println("Failed to allocate memory in PSRAM for tensor_arena");
+    return;
   }
-
-  Serial.println("ADXL345 detected!");
-
-  // Set up the accelerometer with the same configuration used for data collection
-  writeToRegister(ADXL345_ADDRESS, 0x2C, 0x0A);  // Set sample rate to 100 Hz (0x0A corresponds to 100 Hz)
-  writeToRegister(ADXL345_ADDRESS, 0x31, 0x03);  // Set range to ±16g
 
   // Initialize the model
   model = tflite::GetModel(model_tflite);
@@ -88,67 +72,82 @@ void setup() {
 }
 
 void loop() {
-  static unsigned long lastMillis = 0;
-  const int samplingRate = SAMPLE_RATE; // 100 Hz
-  const unsigned long interval = 1000 / samplingRate;
+  // Ensure we haven't gone beyond the available test data
+  if (current_sample_index >= TOTAL_TEST_VALUES) {
+    // Calculate accuracy
+    int total_predictions = tp + fp + tn + fn;
+    float accuracy = (float)(tp + tn) / total_predictions;
 
-  if (millis() - lastMillis >= interval) {
-    lastMillis = millis();
+    // Print performance metrics
+    Serial.println("Inference finished.");
+    Serial.print("True Positives: ");
+    Serial.println(tp);
+    Serial.print("False Positives: ");
+    Serial.println(fp);
+    Serial.print("True Negatives: ");
+    Serial.println(tn);
+    Serial.print("False Negatives: ");
+    Serial.println(fn);
+    Serial.print("Accuracy: ");
+    Serial.println(accuracy);
 
-    // Read accelerometer data
-    sensors_event_t event;
-    accel.getEvent(&event);
-    float rawX = event.acceleration.x;
-    float rawY = event.acceleration.y;
-    float rawZ = event.acceleration.z;
+    // Stop after processing all samples
+    while (1);  // Infinite loop to stop execution
+  }
 
-    // Apply exponential moving average (EMA) filter
-    filteredX = alpha * rawX + (1 - alpha) * filteredX;
-    filteredY = alpha * rawY + (1 - alpha) * filteredY;
-    filteredZ = alpha * rawZ + (1 - alpha) * filteredZ;
+  // Feed the next batch of 100 samples (300 values) from X_test_data to the model
+  float* input = interpreter->input(0)->data.f;
 
-    // Store filtered accelerometer data in the input buffer
-    input_data[data_index++] = filteredX;
-    input_data[data_index++] = filteredY;
-    input_data[data_index++] = filteredZ;
+  // Check that we have enough values left to process 100 samples (300 values) at a time
+  int values_left = TOTAL_TEST_VALUES - current_sample_index;
+  int batch_size = (values_left >= NUM_SAMPLES * NUM_FEATURES) ? NUM_SAMPLES * NUM_FEATURES : values_left;
 
-    // Print the filtered accelerometer data for debugging
-    Serial.print("Filtered Data X: "); Serial.print(filteredX);
-    Serial.print(" Y: "); Serial.print(filteredY);
-    Serial.print(" Z: "); Serial.println(filteredZ);
+  // Copy the next set of values (NUM_SAMPLES * NUM_FEATURES or remaining values)
+  for (int i = 0; i < batch_size; i++) {
+    input[i] = X_test_data[current_sample_index + i];
+  }
 
-    // Check if the input buffer is full (100 samples, 3 features per sample)
-    if (data_index >= NUM_SAMPLES * 3) {
-      data_index = 0;  // Reset index for next collection period
+  // Ensure correct indexing for true labels
+  int current_sample_in_test_data = current_sample_index / (NUM_SAMPLES * NUM_FEATURES);  // Calculate batch index
 
-      // Prepare input tensor (in float, not quantized)
-      float* input = interpreter->input(0)->data.f;
-      for (int i = 0; i < NUM_SAMPLES * 3; i++) {
-        input[i] = input_data[i];
-      }
+  // Only update sample index if there's enough data to process
+  current_sample_index += batch_size;
 
-      // Run inference
-      if (interpreter->Invoke() != kTfLiteOk) {
-        Serial.println("Error during inference");
-        return;
-      }
+  // Run inference
+  if (interpreter->Invoke() != kTfLiteOk) {
+    Serial.println("Error during inference");
+    return;
+  }
 
-      // Get the output from the model (float output)
-      float* output = interpreter->output(0)->data.f;
+  // Get the output from the model (float output)
+  float* output = interpreter->output(0)->data.f;
 
-      // Print the output
-      Serial.print("Output: ");
-      Serial.println(output[0]);
+  // Compare model prediction with the true label, but ensure we are within bounds of the true_labels array
+  if (current_sample_in_test_data < 606) {  // Ensure within bounds of true labels
+    float true_label = true_labels[current_sample_in_test_data];
 
-      // Determine if the output indicates an anomaly
-      if (output[0] > 0.5) {
-        Serial.println("Anomaly detected!");
-      } else {
-        Serial.println("No anomaly detected.");
-      }
+    // Print the output prediction and corresponding true label
+    Serial.print("Output: ");
+    Serial.print(output[0]);
+    Serial.print(" | True Label: ");
+    Serial.println(true_label);
 
-      // Add a delay for readability
-      delay(1000);
+    // Determine if the model predicted anomaly or no anomaly
+    bool predicted_anomaly = output[0] > 0.5;
+    bool actual_anomaly = true_label == 1.0;
+
+    // Increment the appropriate counter based on the prediction and true label
+    if (predicted_anomaly && actual_anomaly) {
+      tp++;  // True Positive: model predicted anomaly and true label was anomaly
+    } else if (predicted_anomaly && !actual_anomaly) {
+      fp++;  // False Positive: model predicted anomaly but true label was normal
+    } else if (!predicted_anomaly && !actual_anomaly) {
+      tn++;  // True Negative: model predicted normal and true label was normal
+    } else if (!predicted_anomaly && actual_anomaly) {
+      fn++;  // False Negative: model predicted normal but true label was anomaly
     }
   }
+
+  // Add a delay for readability
+  delay(1000);
 }
