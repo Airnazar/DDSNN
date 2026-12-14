@@ -4,7 +4,7 @@
 
 **Peer-reviewed, published and experimentally validated research:** Bolat, Y.; Murray, I.; Ren, Y.; Ferdosian, N. *Decentralized Distributed Sequential Neural Networks Inference on Low-Power Microcontrollers in Wireless Sensor Networks: A Predictive Maintenance Case Study.* **Sensors** 2025, 25(15), 4595. https://doi.org/10.3390/s25154595
 
-This repository documents research on **decentralized, sequential, layer-partitioned deep neural network inference** across low-power microcontrollers connected by a wireless sensor network (WSN). The objective is to execute a floating-point neural network on resource-constrained devices without relying on aggressive model compression or a centralized inference coordinator.
+In our research, we investigated **decentralized, sequential, layer-partitioned deep neural network inference** across low-power microcontrollers connected by a wireless sensor network (WSN). Our objective was to execute a floating-point neural network on resource-constrained devices without relying on aggressive model compression or a centralized inference coordinator.
 
 **Application:** vibration-based anomaly detection and predictive maintenance of an industrial water pump.
 
@@ -71,14 +71,16 @@ Nodes execute **sequentially** according to a predetermined route; this is not p
 
 > **Architecture verification from the author's final multi-source `Additional setup.zip`:** Node 1 exports **48×64 = 3,072 float32 values**, Node 2 receives 3,072 and exports 736, matching the article's partition boundaries. The supplied Node 3 model, however, has **one binary output rather than four**. See [Additional-setup source audit and single-source simplification](docs/additional-setup-architecture.md). Its reverse raw-data paths from Nodes 2 and 3 will not be included in the minimal evaluation. This does not dispute the published four-class validation; the matching four-class model export is a separate artifact to identify.
 
-## Primary research evidence and source layout
+## Four-class source code and experimental evidence
 
-- **[Published four-class experiment and exact paper citation](docs/published-study.md)** — verified peer-reviewed physical-hardware results, test methodology, accuracy, and pipeline metrics.
-- **[Final four-class code source audit](docs/final-four-class-inference-review.md)** — provenance of the author's supplied `Inference measurement(1).zip` and the incompatible archived wire-header variants that must not be mixed.
-- **[Historical binary two-class evaluation](evaluation/x_test_binary/README.md)** — earlier developmental demonstration only; **not** the published four-class result.
-- **[Companion physical pump dataset](https://github.com/Airnazar/PredictiveMaintenance_Vibration_WaterPump_2025-v1.0-)** — recorded pump vibration data used to develop the application.
+**[Four-class, single-source X_test evaluation (Arduino sketches)](evaluation/four_class_x_test/README.md)** — a reduced three-node source reconstruction based on our final 3,072 → 736 partition and four-class output. I removed the reverse raw-data paths introduced for the later multi-source experiment.
 
-The exact four-class source archive has been recovered separately from the author and is being integrated for public release. Published results are established; new repository refactors or packet compatibility fixes need separate validation and must not be claimed to have produced the paper's numbers.
+The model and held-out test-data headers required to compile this reconstruction are packaged in the author-provided **final release ZIP**; they are **not yet all available in this GitHub branch**. The resulting code has not been independently rebuilt and executed after combining exported partition models from different saved archives. Our **published hardware experiment and results remain completed and validated**.
+
+- [Published study, methodology and citation](docs/published-study.md)
+- [Final-source provenance and compatibility review](docs/additional-setup-architecture.md)
+- [Earlier two-class demonstration (development archive)](evaluation/x_test_binary/README.md)
+- [Real pump vibration dataset](https://github.com/Airnazar/PredictiveMaintenance_Vibration_WaterPump_2025-v1.0-)
 
 ## Code and data
 
