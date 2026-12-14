@@ -1,40 +1,81 @@
-# Global CNN Deployment — Four-Class X_test Evaluation
+# Global CNN Deployment — Four-Class Classification
 
 ## Overview
 
-We use the global CNN deployment to evaluate **single-device float32 inference** on an ESP32-S3 and compare it with the distributed DDSNN architecture. The experiment uses **606 held-out vibration windows**, with 100 samples from each of the three accelerometer axes in every window.
+We implemented the original, unpartitioned convolutional neural network (CNN) on an ESP32-S3 microcontroller using TensorFlow Lite Micro. This implementation provides a **single-device float32 inference baseline** for comparison with our Decentralized Distributed Sequential Neural Network (DDSNN) framework.
 
-The same inputs and class labels are used in our distributed and quantized CNN evaluations to provide a consistent basis for comparing classification accuracy.
+Our predictive maintenance case study classifies industrial water-pump vibration into four operating conditions:
 
-## Files
+1. Normal operation
+2. Low-intensity abnormal vibration
+3. Medium-intensity abnormal vibration
+4. High-intensity abnormal vibration
 
-| File | Purpose |
+## Evaluation Dataset
+
+We evaluate the deployed CNN using the **held-out `X_test` dataset** from our model development and evaluation process. The test set consists of 606 vibration windows, each containing 100 consecutive tri-axial accelerometer readings:
+
+| Parameter | Value |
 | --- | --- |
-| [`deployment_CNN/deployment_CNN.ino`](deployment_CNN/deployment_CNN.ino) | ESP32-S3 TensorFlow Lite Micro inference, four-class prediction, accuracy, confusion matrix and timing |
-| [`deployment_CNN/X_test_data.h`](deployment_CNN/X_test_data.h) | 606 × 300 held-out input values |
-| [`deployment_CNN/true_labels.h`](deployment_CNN/true_labels.h) | 606 class labels (0–3) |
-| [`deployment_CNN/model.h`](deployment_CNN/model.h) | Exported CNN model array |
+| Test windows | 606 |
+| Sampling frequency | 100 Hz |
+| Window duration | 1 second |
+| Measurements per window | 100 × 3 axes |
+| Input values per window | 300 float32 values |
+| Output classes | 4 |
 
-**Model requirement:** Four-class inference requires the trained **float32 global CNN model with four outputs** in `model.h`. The currently checked-in header contains a binary-classification model and must be replaced with the corresponding four-class float32 export for this sketch. The separate int8 quantized model is not a substitute for this baseline.
+Using the same fixed test inputs across our global CNN, quantized CNN, and distributed DDSNN implementations enables a consistent comparison of classification performance. The test labels are used only to calculate evaluation metrics; the model weights remain unchanged during inference.
 
-## Inference Procedure
+## Source Files
 
-1. Configure an ESP32-S3 board in Arduino IDE with **PSRAM enabled** and the TensorFlow Lite Micro library.
-2. Place the matching four-class float32 CNN model in `deployment_CNN/model.h`.
-3. Open `deployment_CNN/deployment_CNN.ino`, compile and upload the sketch.
-4. Open the Serial Monitor at **115200 baud**.
-5. The sketch processes all 606 windows, selects the predicted class using **argmax** over four model outputs and calculates a **4 × 4 confusion matrix**, overall accuracy and `Invoke()` execution times.
+| File | Description |
+| --- | --- |
+| [`deployment_CNN/deployment_CNN.ino`](deployment_CNN/deployment_CNN.ino) | Arduino implementation of CNN inference and performance evaluation |
+| [`deployment_CNN/model.h`](deployment_CNN/model.h) | TensorFlow Lite Micro model representation |
+| [`deployment_CNN/X_test_data.h`](deployment_CNN/X_test_data.h) | Held-out accelerometer test inputs |
+| [`deployment_CNN/true_labels.h`](deployment_CNN/true_labels.h) | Reference classification labels (0–3) |
 
-The model runs directly on the fixed test data; an accelerometer connection is not required for this controlled evaluation. We time the inference operation without an artificial per-window delay.
+The four-class float32 evaluation uses a CNN model with **300 float32 input values and four output scores**.
 
-## Published Comparison
+## Inference and Evaluation
 
-| Deployment | Four-class accuracy |
+For each test window, the Arduino program:
+
+1. Loads 300 acceleration values from `X_test_data.h` into the model input tensor.
+2. Executes the complete CNN using TensorFlow Lite Micro.
+3. Selects the predicted class using the highest of the four output scores (`argmax`).
+4. Compares the prediction with the corresponding label in `true_labels.h`.
+5. Updates the **4 × 4 confusion matrix** and records the model inference time.
+
+After processing all 606 windows, the program reports overall classification accuracy, the confusion matrix, and inference-time statistics. Timing is measured around the model's `Invoke()` operation, without adding artificial delays between test windows.
+
+## Deployment
+
+The implementation is designed for an **ESP32-S3** with PSRAM and a compatible TensorFlow Lite Micro Arduino environment.
+
+1. Select the ESP32-S3 board in Arduino IDE and enable PSRAM.
+2. Place the trained four-class float32 CNN model in `deployment_CNN/model.h`.
+3. Open `deployment_CNN/deployment_CNN.ino` and upload the sketch.
+4. Open the Serial Monitor at **115200 baud** to view individual predictions and the final evaluation results.
+
+The fixed test inputs are embedded in the firmware; no accelerometer or Wi-Fi connection is required for this controlled single-device inference benchmark.
+
+## Published Results
+
+In our four-class classification experiments, the global float32 CNN and distributed DDSNN achieved identical accuracy:
+
+| Model | Four-class accuracy |
 | --- | ---: |
-| Global CNN, float32 | **98.84%** |
-| Distributed DDSNN, float32 | **98.84%** |
-| Global CNN, int8 | **97.19%** |
+| Global CNN (float32) | **98.84%** |
+| Distributed DDSNN (float32) | **98.84%** |
+| Quantized CNN (int8) | **97.19%** |
 
-For details on the training, model partitioning, communication strategies and experimental results, see our publication:
+For the full methodology and experimental analysis, refer to our published paper.
 
-Bolat, Y., Murray, I., Ren, Y., & Ferdosian, N. (2025). *Decentralized Distributed Sequential Neural Networks Inference on Low-Power Microcontrollers in Wireless Sensor Networks: A Predictive Maintenance Case Study.* **Sensors, 25**(15), 4595. https://doi.org/10.3390/s25154595
+## Publication
+
+Bolat, Y., Murray, I., Ren, Y., & Ferdosian, N. (2025). *Decentralized Distributed Sequential Neural Networks Inference on Low-Power Microcontrollers in Wireless Sensor Networks: A Predictive Maintenance Case Study.* **Sensors, 25**(15), 4595.
+
+**DOI:** https://doi.org/10.3390/s25154595
+
+**Dataset:** [Industrial water-pump vibration recordings](https://github.com/Airnazar/PredictiveMaintenance_Vibration_WaterPump_2025-v1.0-)
