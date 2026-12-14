@@ -69,6 +69,8 @@ Nodes execute **sequentially** according to a predetermined route; this is not p
 
 **Measurement caution:** The ~102.45 ms figure reflects pipeline completion spacing/throughput and **must not be described as the end-to-end latency of one sample**. Separate end-to-end latency trials reported higher values (see [results-and-methods.md](docs/results-and-methods.md)). These figures are taken from the associated research work and are not all independently reproducible from the files currently on `main`.
 
+> **Architecture verification from the author's final multi-source `Additional setup.zip`:** Node 1 exports **48×64 = 3,072 float32 values**, Node 2 receives 3,072 and exports 736, matching the article's partition boundaries. The supplied Node 3 model, however, has **one binary output rather than four**. See [Additional-setup source audit and single-source simplification](docs/additional-setup-architecture.md). Its reverse raw-data paths from Nodes 2 and 3 will not be included in the minimal evaluation. This does not dispute the published four-class validation; the matching four-class model export is a separate artifact to identify.
+
 ## Primary research evidence and source layout
 
 - **[Published four-class experiment and exact paper citation](docs/published-study.md)** — verified peer-reviewed physical-hardware results, test methodology, accuracy, and pipeline metrics.
