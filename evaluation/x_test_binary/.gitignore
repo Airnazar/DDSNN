@@ -1,0 +1,7 @@
+# Never commit local network credentials.
+**/config.h
+**/secrets.h
+*.pem
+*.key
+.env
+.ipynb_checkpoints/

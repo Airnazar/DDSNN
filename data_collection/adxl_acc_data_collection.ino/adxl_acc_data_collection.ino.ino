@@ -14,9 +14,9 @@
 Adafruit_ADXL345_Unified accelerometer = Adafruit_ADXL345_Unified(ADXL345_ADDRESS);
 WiFiClient client;
 
-const char* ssid = "Univision_F347";
-const char* password = "32e6d68824f4";
-const char* serverAddress = "http://192.168.1.39:1337/accelerometer/";
+// Configure local secrets.h (untracked) with WIFI_SSID and WIFI_PASSWORD.\n#include "secrets.h"\nconst char* ssid = WIFI_SSID;
+const char* password = WIFI_PASSWORD;
+const char* serverAddress = DATA_RECEIVER_URL;
 
 // Variables for storing filtered accelerometer values
 float filteredX = 0.0;

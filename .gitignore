@@ -1,0 +1,12 @@
+# Local Wi-Fi secrets and credentials
+**/config.h
+**/secrets.h
+.env
+*.pem
+*.key
+
+# Notebook and build artifacts
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+**/build/
+**/.pio/
