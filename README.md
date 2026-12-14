@@ -1,14 +1,22 @@
-# DDSNN — Decentralized Distributed Sequential Neural Network
+# DDSNN — Published Decentralized Distributed Sequential Neural Network Research
 
 **Research implementation and development archive** | Yernazar Bolat
+
+**Peer-reviewed, published and experimentally validated research:** Bolat, Y.; Murray, I.; Ren, Y.; Ferdosian, N. *Decentralized Distributed Sequential Neural Networks Inference on Low-Power Microcontrollers in Wireless Sensor Networks: A Predictive Maintenance Case Study.* **Sensors** 2025, 25(15), 4595. https://doi.org/10.3390/s25154595
 
 This repository documents research on **decentralized, sequential, layer-partitioned deep neural network inference** across low-power microcontrollers connected by a wireless sensor network (WSN). The objective is to execute a floating-point neural network on resource-constrained devices without relying on aggressive model compression or a centralized inference coordinator.
 
 **Application:** vibration-based anomaly detection and predictive maintenance of an industrial water pump.
 
-> **Repository status (December 2026):** This is a research archive under documentation and reproducibility review. A **cleaned binary `X_test` implementation with actual Arduino sources and the original model/test headers** is now available on the documentation review branch at [`evaluation/x_test_binary/`](evaluation/x_test_binary/). The previous three-node/JSON prototypes also remain available in Git history. This code has not been compiled or independently run on hardware in this review. See [Development stages](docs/development-stages.md), [Reproducibility](docs/reproducibility.md) and [Publication/readiness notes](docs/release-and-security.md) before attempting to reproduce results.
-
 > **Important experiment distinction (December 2026):** The reviewed [final four-class inference ZIP](docs/final-four-class-inference-review.md) contains an additional, more recent **4-class** dataset/model family, a 4×4 confusion matrix and an int8 baseline. The currently staged [binary X_test evaluation](evaluation/x_test_binary/README.md) uses an **earlier two-class model**, and **must not** be used to reproduce four-class accuracy. The final uploaded Node 1/2/3 sketches also have a packet-format mismatch; see the audit before assembling a runnable release.
+
+## Primary published multi-class experiment
+
+**The definitive accuracy experiment is four-class vibration classification**: normal, low, medium and high induced vibration. The paper reports **98.84% accuracy for both original float32 LeNet and deployed three-node DDSNN**, compared with **97.19% for the int8 baseline**. These are results of **completed, validated experiments**, not expected outputs from a proposed future test.
+
+The original dataset came from physical pump measurements. During controlled *on-device* evaluation, the same held-out `X_test` examples used in the trained model's offline assessment were fed to the deployed models, enabling exact prediction comparison and fixed reference labels. This is not training on test data: model weights remain fixed during inference.
+
+**Source archive:** User-provided `Inference measurement(1).zip` includes the actual four-class Arduino sketches, f1/f2/f3 model headers, held-out evaluation examples, four-class labels and int8 baseline. [Four-class inference integration and source manifest](docs/final-four-class-inference-review.md) documents the archived firmware and packet variants. The earlier two-class material is retained strictly as developmental history.
 
 ## Research workflow
 
@@ -98,7 +106,11 @@ The companion repository hosts five recorded operating conditions: motor off, no
 
 ## Citation
 
-If using this code or dataset, please cite the corresponding peer-reviewed paper once its full bibliographic details and DOI are confirmed. The associated master's research investigates decentralized sequential deep neural network inference on microcontrollers for vibration anomaly detection. The definitive paper title, publication status, volume/pages and DOI must be confirmed before adding a formal citation.
+If using this code or dataset, please cite the corresponding peer-reviewed paper once its full bibliographic details and DOI are confirmed. **Citation:** Y. Bolat, I. Murray, Y. Ren, and N. Ferdosian, “Decentralized Distributed Sequential Neural Networks Inference on Low-Power Microcontrollers in Wireless Sensor Networks: A Predictive Maintenance Case Study,” *Sensors*, vol. 25, no. 15, article 4595, 2025. DOI: [10.3390/s25154595](https://doi.org/10.3390/s25154595).
+
+## Reproduction scope
+
+The published results were obtained in real Wi-Fi/ESP32-S3 experiments. Code organization and any sanitized or corrected release variants are downstream engineering changes and should **not** be mistaken for the exact original firmware unless explicitly marked. The currently staged `evaluation/x_test_binary/` contains the earlier **binary classifier**, not the published four-class evaluation; follow the [four-class source audit](docs/final-four-class-inference-review.md) for the definitive source archive while a public-friendly four-class source layout is prepared.
 
 ## License
 
