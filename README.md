@@ -90,7 +90,7 @@ The companion repository hosts five recorded operating conditions: motor off, no
 
 ## Citation
 
-If using this code or dataset, please cite the corresponding peer-reviewed paper once its full bibliographic details and DOI are confirmed. The associated master's research is titled *Low-Power Microcontroller-Based Decentralized Distributed Sequential Neural Network for Anomaly Detection in Wireless Sensor Networks*. Do not invent a DOI or publication status; see the paper metadata when available.
+If using this code or dataset, please cite the corresponding peer-reviewed paper once its full bibliographic details and DOI are confirmed. The associated master's research investigates decentralized sequential deep neural network inference on microcontrollers for vibration anomaly detection. The definitive paper title, publication status, volume/pages and DOI must be confirmed before adding a formal citation.
 
 ## License
 
