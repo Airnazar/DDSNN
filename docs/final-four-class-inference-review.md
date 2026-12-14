@@ -1,5 +1,22 @@
 # Final four-class inference archive: review notes
 
+## Author-supplied replacement archive checked: December 2026
+
+**New source:** `Deployment_submodels_X_test_data -binary_4class.zip` (uploaded after `Inference measurement(1).zip`). This archive resolves the disputed Node 1 activation length: I decoded the actual **TensorFlow Lite FlatBuffer tensor shapes** embedded in all three C model headers.
+
+| Submodel asset | Input tensor shape | Output tensor shape |
+| --- | --- | --- |
+| Node 1 `model.h` | `[1,100,3]` | **`[1,48,32]` = 1,536 float32 values** |
+| Node 2 `sub_model_2.h` | **`[1,48,32]`** | `[1,736]` |
+| Node 3 `sub_model_3.h` | `[1,736]` | **`[1,4]` four-class output** |
+
+The `48×32 = 1,536` activation vector is **correct for these supplied model binaries**. The earlier paper/configuration figure `48×64 = 3,072` must not be substituted into these sketches. The actual training/export revision corresponding to each partition size should be documented separately; no evidence from the current attachment supports 3,072 for this model set.
+
+**Wire format in this newly attached archive is consistent between all three sketches:** Node 1 sends `int chunkID + int partition(0) + 1536 float32` (6152 bytes); Node 2 receives exactly that structure, then sends `int chunkID + int partition(1) + 736 float32` (2952 bytes); Node 3 reads the same. **The previous claim of a Node 2 → Node 3 framing mismatch applies to a different earlier ZIP, not to this new attached version.**
+
+**Remaining source issues in the newly attached Node 1 sketch:** the `MCU2_IP` string is missing a closing quote/semicolon; `MCU2_PORT` and `packet_send_delay` are referenced but not defined within the supplied sketch. Wi-Fi credentials are hardcoded in all three files. These are specific issues with the uploaded text, not evidence that the published research was not conducted. Before redistribution, create a sanitized corrected copy while preserving the author's source as provenance.
+
+
 **Published hardware research verified:** [Bolat et al., Sensors 2025, 25(15), 4595](https://doi.org/10.3390/s25154595). The paper establishes that the four-class on-device evaluation was completed and validated. The compatibility findings below concern archived code variants, not whether the published experiment happened.
 
 **Source examined:** user-provided `Inference measurement(1).zip` (December 2026). This is a **separate, later four-class experiment** and must **not** be conflated with the earlier **binary-classification** code in `evaluation/x_test_binary/`.
